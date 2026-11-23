@@ -489,7 +489,7 @@ This is the canonical local working directory for everything in this app —
 codebase, git repo, dev server, all Claude commands:
 
 ```
-/Users/jean/Documents/Personal/Werk/Software/document-archive
+/Users/wim/Software/document-archive
 ```
 
 All `cd`, `git`, `npm`, `node`, `npx`, and curl commands run from inside this

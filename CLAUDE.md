@@ -48,7 +48,7 @@ bookkeeping is an optional convenience added later, not a coupling.
 
 **Claude has full access to this project directory.** Execute all commands (bash, npm, node,
 curl, file read/write/edit/delete, git, etc.) in
-`/Users/jean/Documents/Personal/Werk/Software/document-archive` without asking. Also
+`/Users/wim/Software/document-archive` without asking. Also
 allowed: commands targeting `localhost:3002` (dev server port).
 
 ---
