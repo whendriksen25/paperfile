@@ -64,7 +64,7 @@ intake; it's a separate intake Wim happens to prefer for personal use.
 ## Pages and user flows
 
 ### Public (unauthenticated)
-- `/login`, `/register`, `/reset-password` — present but bypassed when
+- `/login`, `/register`, `/reset-password`, `/update-password` — present but bypassed when
   `DEV_AUTO_LOGIN=true`. They exist for when real auth is re-enabled.
 
 ### Authenticated
@@ -473,6 +473,25 @@ transcription fills in the complete verbatim text afterwards:
 - Structured extraction (key_points_by_section, open_decisions → actions)
   unchanged; this only upgrades the readable text. Cost: ~1 Claude call
   per 5 pages.
+
+## Choose / change password — approved [2026-12-16]
+
+**Problem:** the reset email logged the user in, but no screen existed to set a
+new password, so the forgotten password stayed active.
+
+- Reset link now lands on `/update-password`: new password + repeat (min 8).
+  An expired link, or one opened in another browser, shows a clear message and a
+  button to request a new link.
+- `/settings` gets a "Change password" card. It asks for the current password,
+  except when this login came from a reset link (the user doesn't know it then).
+- Supabase signs out other devices when the password changes. The iOS Shortcut
+  uses its own token and keeps working.
+- The current-password check is done in the app; Supabase itself does not
+  enforce it.
+- No database, env or Supabase dashboard changes. No added running cost.
+
+**Done when:** reset link → new password → login with it works; Settings change
+works and rejects a wrong current password.
 
 ## Out of scope for v1
 

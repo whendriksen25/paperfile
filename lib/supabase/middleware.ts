@@ -32,7 +32,7 @@ export async function updateSession(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
   // Public routes
-  const publicRoutes = ["/login", "/register", "/reset-password"];
+  const publicRoutes = ["/login", "/register", "/reset-password", "/update-password"];
   const isPublicRoute =
     publicRoutes.some((route) => pathname.startsWith(route)) ||
     pathname.startsWith("/api/shortcut") || // iOS Shortcut endpoint uses its own token auth

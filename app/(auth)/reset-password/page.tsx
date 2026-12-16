@@ -24,14 +24,14 @@ export default function ResetPasswordPage() {
     // sending reset links to localhost:3002 from deployed environments.
     // The origin must also be allowlisted in Supabase Auth → URL Configuration.
     const { error } = await supabase.auth.resetPasswordForEmail(email, {
-      redirectTo: `${window.location.origin}/login`,
+      redirectTo: `${window.location.origin}/update-password`,
     });
     setLoading(false);
     if (error) {
       setError(error.message);
       return;
     }
-    setInfo("If that email exists, a reset link was sent.");
+    setInfo("If that email exists, a reset link was sent. Open it in this same browser.");
   }
 
   return (

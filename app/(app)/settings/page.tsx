@@ -1,6 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { Card } from "@/components/ui/card";
 import { BookkeepingSettings } from "@/components/settings/bookkeeping-settings";
+import { PasswordForm } from "@/components/settings/password-form";
 import { GoogleConnect } from "@/components/settings/google-connect";
 
 export const dynamic = "force-dynamic";
@@ -31,6 +32,11 @@ export default async function SettingsPage() {
             require manual sign-in.
           </p>
         )}
+      </Card>
+
+      <Card>
+        <div className="section-label mb-3">Change password</div>
+        <PasswordForm />
       </Card>
 
       <Card>
