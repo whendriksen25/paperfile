@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Check } from "lucide-react";
+import { Check, Circle } from "lucide-react";
 import { Spinner } from "@/components/ui/spinner";
 
 /**
@@ -37,7 +37,8 @@ export function ConfirmProfileButton({
       );
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       setDone(true);
-      router.refresh();
+      // Let the green state show for a moment before the card leaves the list.
+      setTimeout(() => router.refresh(), 1200);
     } catch {
       // Silent — the user can always use the RefileWidget on the detail
       // page if the inline confirm fails.
@@ -55,16 +56,23 @@ export function ConfirmProfileButton({
           ? `Confirm: this document belongs to ${profileName}`
           : "Confirm AI suggestion"
       }
-      className="pill bg-amber-100 text-amber-800 hover:bg-amber-200 transition-colors cursor-pointer"
+      className={`pill transition-colors ${
+        done
+          ? "bg-brand-green/15 text-brand-green"
+          : "bg-amber-100 text-amber-800 hover:bg-amber-200 cursor-pointer"
+      }`}
     >
       {busy ? (
         <Spinner className="h-3 w-3" />
       ) : done ? (
-        <Check className="h-3 w-3" />
-      ) : (
         <>
           <Check className="h-3 w-3" />
           Confirm{profileName ? ` ${profileName}` : ""}
+        </>
+      ) : (
+        <>
+          <Circle className="h-3 w-3" />
+          Confirm{profileName ? ` ${profileName}` : ""}?
         </>
       )}
     </button>

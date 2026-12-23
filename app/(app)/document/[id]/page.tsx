@@ -24,6 +24,7 @@ import { DocumentPreview } from "@/components/inbox/document-preview";
 import { ReconciliationPanel } from "@/components/inbox/reconciliation-panel";
 import { TruncationBanner } from "@/components/inbox/truncation-banner";
 import { ParentScanBanner } from "@/components/inbox/parent-scan-banner";
+import { FileItButton } from "@/components/inbox/file-it-button";
 import { BackToLibraryLink } from "@/components/back-to-library-link";
 import { estimateAiCostEur, formatAiCostEur } from "@/lib/ai/pricing";
 import {
@@ -674,11 +675,7 @@ export default async function DocumentDetail({
                 );
               }
               if (doc.needs_review) {
-                return (
-                  <span className="pill bg-amber-500/10 text-amber-600">
-                    Needs review
-                  </span>
-                );
+                return <FileItButton documentId={doc.id} />;
               }
               return (
                 <span className="pill bg-brand-purple/10 text-brand-purple">

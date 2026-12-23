@@ -493,6 +493,22 @@ new password, so the forgotten password stayed active.
 **Done when:** reset link → new password → login with it works; Settings change
 works and rejects a wrong current password.
 
+## Confirm a "Needs review" document — approved with changes [2026-12-23]
+
+**Problem:** a "Needs review" document could only be confirmed with a small pill
+on its library card; the document page had no button.
+
+- Document page: next to "Needs review" a **File it** button. One click marks it
+  checked; it turns green "✓ Filed" and leaves the review list and counter.
+- Library card: the amber pill reads "○ Confirm <profile>?" (e.g. "○ Confirm
+  Family?"). On click it turns green "✓ Confirm <profile>", then the card leaves
+  the "needs review" list.
+- Both use the existing `/api/documents/[id]/confirm-profile`: no Dropbox move,
+  profile, details and open actions untouched. No database or cost changes.
+
+**Done when:** both buttons clear the review flag, show green, and the document
+drops out of the review list and counter.
+
 ## Out of scope for v1
 
 - Multi-user collaboration, sharing, document-level permissions.
