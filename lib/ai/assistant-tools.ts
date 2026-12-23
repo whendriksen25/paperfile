@@ -10,6 +10,7 @@
  *  - navigate: returns a directive the chat panel uses to route the user.
  */
 
+import { documentIdsForLabelText } from "@/lib/services/labels";
 import type Anthropic from "@anthropic-ai/sdk";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
@@ -24,7 +25,7 @@ export const ASSISTANT_TOOLS: Anthropic.Tool[] = [
   {
     name: "search_documents",
     description:
-      "Search the user's document archive. Full-text search over title, summary, sender, tags and the document's OCR text. Use this FIRST for any 'where is…', 'do I have…', 'find…' question. Returns up to 20 matches with links.",
+      "Search the user's document archive. Full-text search over title, summary, sender, tags and the document's OCR text, plus the user's own labels (topics like 'Holiday Cádiz 2026', 'House', 'Car'). Use this FIRST for any 'where is…', 'do I have…', 'find…' question. Returns up to 20 matches with links and their labels.",
     input_schema: {
       type: "object",
       properties: {
@@ -39,6 +40,11 @@ export const ASSISTANT_TOOLS: Anthropic.Tool[] = [
             "Filter by type, e.g. invoice, receipt, bank_statement, medical_bill, tax_document, letter, insurance_policy, contract, utility_bill, payslip, id_document.",
         },
         profile_id: { type: "number", description: "Filter by profile id" },
+        label: {
+          type: "string",
+          description:
+            "Only documents with a confirmed label whose name contains this text, e.g. 'Cádiz' or 'House'.",
+        },
         date_from: { type: "string", description: "Document date >= YYYY-MM-DD" },
         date_to: { type: "string", description: "Document date <= YYYY-MM-DD" },
         limit: { type: "number", description: "Max results (default 10, max 20)" },
@@ -190,7 +196,8 @@ export const ACTION_TOOLS = new Set([
 const DOC_FIELDS =
   "id, title, summary, sender, document_type, document_subtype, document_date, " +
   "primary_profile_id, amount, currency, tags, purchase_category, file_name, " +
-  "needs_review, sent_to_bookkeeping_at, created_at";
+  "needs_review, sent_to_bookkeeping_at, created_at, " +
+  "labels:document_labels(status, label:labels(name))";
 
 function docLink(id: string): string {
   return `/document/${id}`;
@@ -219,6 +226,10 @@ export async function runReadTool(
       q = q.gte("document_date", input.date_from);
     if (typeof input.date_to === "string" && input.date_to)
       q = q.lte("document_date", input.date_to);
+    if (typeof input.label === "string" && input.label.trim()) {
+      const ids = await documentIdsForLabelText(db, input.label);
+      q = q.in("id", ids.length ? ids.slice(0, 1000) : ["00000000-0000-0000-0000-000000000000"]);
+    }
 
     const { data, error } = await q;
     if (error) return { error: error.message };
@@ -242,6 +253,11 @@ export async function runReadTool(
       count: rows.length,
       documents: rows.map((d: Record<string, unknown>) => ({
         ...d,
+        // Flatten to label names; suggested ones are marked so the
+        // assistant doesn't present them as settled.
+        labels: ((d.labels as { status: string; label: { name: string } | null }[]) || [])
+          .filter((l) => l.label)
+          .map((l) => (l.status === "confirmed" ? l.label!.name : `${l.label!.name} (suggested)`)),
         link: docLink(String(d.id)),
       })),
     };

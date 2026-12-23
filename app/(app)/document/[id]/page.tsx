@@ -24,6 +24,9 @@ import { DocumentPreview } from "@/components/inbox/document-preview";
 import { ReconciliationPanel } from "@/components/inbox/reconciliation-panel";
 import { TruncationBanner } from "@/components/inbox/truncation-banner";
 import { ParentScanBanner } from "@/components/inbox/parent-scan-banner";
+import { LabelPills } from "@/components/labels/label-pills";
+import { LabelAdder } from "@/components/labels/label-adder";
+import type { DocLabel } from "@/lib/labels-shared";
 import { FileItButton } from "@/components/inbox/file-it-button";
 import { BackToLibraryLink } from "@/components/back-to-library-link";
 import { estimateAiCostEur, formatAiCostEur } from "@/lib/ai/pricing";
@@ -77,6 +80,18 @@ export default async function DocumentDetail({
       .maybeSingle();
     profile = (p as ProfileRow) || null;
   }
+
+  // Labels on this document + all label names for the "Add a label" field.
+  const [{ data: docLabelData }, { data: allLabelData }] = await Promise.all([
+    supabase
+      .from("document_labels")
+      .select("status, label:labels(id, name, color, date_from, date_to, proposed)")
+      .eq("document_id", id)
+      .order("created_at"),
+    supabase.from("labels").select("name").eq("proposed", false).order("name"),
+  ]);
+  const docLabels = (docLabelData || []) as unknown as DocLabel[];
+  const labelNames = ((allLabelData || []) as { name: string }[]).map((l) => l.name);
 
   let action: ActionRow | null = null;
   const { data: a } = await supabase
@@ -704,6 +719,15 @@ export default async function DocumentDetail({
           ) : null}
 
           <div className="space-y-4">
+            <Field label="Labels">
+              <div className="flex flex-wrap items-center gap-2">
+                {docLabels.length === 0 && (
+                  <span className="text-xs text-muted-foreground">No labels yet.</span>
+                )}
+                <LabelPills documentId={doc.id} labels={docLabels} removable />
+              </div>
+              <LabelAdder documentId={doc.id} existing={labelNames} />
+            </Field>
             <Field label="Belongs To Profile">
               <div className="flex items-center justify-between gap-2 input bg-muted/40 border-transparent">
                 <span className="flex items-center gap-2">

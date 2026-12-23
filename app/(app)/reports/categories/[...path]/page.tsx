@@ -1,3 +1,4 @@
+import { documentIdsForLabels, parseLabelIds } from "@/lib/services/labels";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
@@ -92,7 +93,7 @@ export default async function CategoryDrillDown({
   searchParams,
 }: {
   params: Promise<{ path: string[] }>;
-  searchParams: Promise<{ period?: string; profile_id?: string }>;
+  searchParams: Promise<{ period?: string; profile_id?: string; labels?: string; match?: string }>;
 }) {
   const { path: rawPath } = await params;
   const sp = await searchParams;
@@ -116,6 +117,18 @@ export default async function CategoryDrillDown({
   if (range.from) q = q.gte("document_date", range.from);
   if (range.to) q = q.lte("document_date", range.to);
   if (profileId != null) q = q.eq("primary_profile_id", profileId);
+  // Label filter (spec "Labels", 2026-12-23): only documents with the chosen labels.
+  const labelIds = parseLabelIds(sp.labels);
+  if (labelIds.length > 0) {
+    const ids = await documentIdsForLabels(supabase, labelIds, sp.match === "any" ? "any" : "all");
+    q = q.in("id", ids.length ? ids.slice(0, 1000) : ["00000000-0000-0000-0000-000000000000"]);
+  }
+  /** Keep the label filter on every link of this report. */
+  const withLabels = (href: string) => {
+    if (labelIds.length === 0) return href;
+    const extra = `labels=${labelIds.join(",")}${sp.match === "any" ? "&match=any" : ""}`;
+    return href + (href.includes("?") ? "&" : "?") + extra;
+  };
   q = q.limit(5000);
 
   const [{ data: docsData, error }, { data: profilesData }] = await Promise.all([
@@ -174,6 +187,8 @@ export default async function CategoryDrillDown({
     const params = new URLSearchParams();
     if (period !== "this_year") params.set("period", period);
     if (profileId != null) params.set("profile_id", String(profileId));
+    if (labelIds.length > 0) params.set("labels", labelIds.join(","));
+    if (labelIds.length > 0 && sp.match === "any") params.set("match", "any");
     const qs = params.toString();
     return (
       "/reports/categories/" +
@@ -188,6 +203,8 @@ export default async function CategoryDrillDown({
     const params = new URLSearchParams();
     if (period !== "this_year") params.set("period", period);
     if (profileId != null) params.set("profile_id", String(profileId));
+    if (labelIds.length > 0) params.set("labels", labelIds.join(","));
+    if (labelIds.length > 0 && sp.match === "any") params.set("match", "any");
     const qs = params.toString();
     return (
       "/reports/categories/" +
@@ -245,11 +262,11 @@ export default async function CategoryDrillDown({
   return (
     <div className="px-5 md:px-10 py-6 md:py-10 max-w-5xl mx-auto">
       <Link
-        href={`/reports/categories${
+        href={withLabels(`/reports/categories${
           period !== "this_year" || profileId != null
             ? `?period=${period}${profileId != null ? `&profile_id=${profileId}` : ""}`
             : ""
-        }`}
+        }`)}
         className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground mb-4"
       >
         <ArrowLeft className="h-4 w-4" />
@@ -259,11 +276,11 @@ export default async function CategoryDrillDown({
       {/* Breadcrumb */}
       <div className="flex flex-wrap items-center gap-1 text-xs mb-3">
         <Link
-          href={`/reports/categories${
+          href={withLabels(`/reports/categories${
             period !== "this_year" || profileId != null
               ? `?period=${period}${profileId != null ? `&profile_id=${profileId}` : ""}`
               : ""
-          }`}
+          }`)}
           className="font-semibold text-muted-foreground hover:text-foreground"
         >
           Categories

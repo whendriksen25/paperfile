@@ -13,6 +13,7 @@ import {
   Settings,
   LogOut,
   Binoculars,
+  Tag,
 } from "lucide-react";
 import { Wordmark } from "@/components/brand/logo";
 import Image from "next/image";
@@ -29,6 +30,7 @@ const core = [
 const organization = [
   { href: "/profiles", label: "Profiles", icon: Users },
   { href: "/categories", label: "Categories", icon: ListTree },
+  { href: "/labels", label: "Labels", icon: Tag },
   { href: "/settings", label: "Settings", icon: Settings },
 ];
 

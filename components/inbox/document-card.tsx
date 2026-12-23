@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { Spinner } from "@/components/ui/spinner";
+import { LabelPills } from "@/components/labels/label-pills";
 import { ConfirmProfileButton } from "@/components/inbox/confirm-profile-button";
 import {
   formatDate,
@@ -272,6 +273,9 @@ export function DocumentCard({
                   )
                 )}
                 {doc.batch && <Badge>{doc.batch}</Badge>}
+                {doc.doc_labels && doc.doc_labels.length > 0 && (
+                  <LabelPills documentId={doc.id} labels={doc.doc_labels} />
+                )}
                 {(doc.tags || []).slice(0, 2).map((t) => (
                   <Badge key={t}>{t}</Badge>
                 ))}

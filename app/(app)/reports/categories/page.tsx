@@ -1,3 +1,6 @@
+import { documentIdsForLabels, parseLabelIds } from "@/lib/services/labels";
+import { LabelFilter } from "@/components/labels/label-filter";
+import type { LabelRow } from "@/lib/labels-shared";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { formatMoney } from "@/lib/utils/format";
@@ -75,7 +78,7 @@ interface DocReportRow {
 export default async function CategorySpendingReport({
   searchParams,
 }: {
-  searchParams: Promise<{ period?: string; profile_id?: string }>;
+  searchParams: Promise<{ period?: string; profile_id?: string; labels?: string; match?: string }>;
 }) {
   const sp = await searchParams;
   const period = sp.period || "this_year";
@@ -96,12 +99,29 @@ export default async function CategorySpendingReport({
   if (range.from) q = q.gte("document_date", range.from);
   if (range.to) q = q.lte("document_date", range.to);
   if (profileId != null) q = q.eq("primary_profile_id", profileId);
+  // Label filter (spec "Labels", 2026-12-23): only documents with the chosen labels.
+  const labelIds = parseLabelIds(sp.labels);
+  if (labelIds.length > 0) {
+    const ids = await documentIdsForLabels(supabase, labelIds, sp.match === "any" ? "any" : "all");
+    q = q.in("id", ids.length ? ids.slice(0, 1000) : ["00000000-0000-0000-0000-000000000000"]);
+  }
+  /** Keep the label filter on every link of this report. */
+  const withLabels = (href: string) => {
+    if (labelIds.length === 0) return href;
+    const extra = `labels=${labelIds.join(",")}${sp.match === "any" ? "&match=any" : ""}`;
+    return href + (href.includes("?") ? "&" : "?") + extra;
+  };
   q = q.limit(5000);
 
   const [{ data: docsData, error }, { data: profilesData }] = await Promise.all(
     [q, supabase.from("profiles").select("*")]
   );
   const docs = (docsData || []) as DocReportRow[];
+  const { data: labelList } = await supabase
+    .from("labels")
+    .select("id, name, color, date_from, date_to, proposed")
+    .eq("proposed", false)
+    .order("name");
   const profiles = (profilesData || []) as ProfileRow[];
 
   // Aggregate. Each line item → bucket by category.
@@ -172,12 +192,16 @@ export default async function CategorySpendingReport({
     const params = new URLSearchParams();
     params.set("period", p);
     if (profileId != null) params.set("profile_id", String(profileId));
+    if (labelIds.length > 0) params.set("labels", labelIds.join(","));
+    if (labelIds.length > 0 && sp.match === "any") params.set("match", "any");
     return `?${params.toString()}`;
   }
   function profileHref(pid: number | null) {
     const params = new URLSearchParams();
     params.set("period", period);
     if (pid != null) params.set("profile_id", String(pid));
+    if (labelIds.length > 0) params.set("labels", labelIds.join(","));
+    if (labelIds.length > 0 && sp.match === "any") params.set("match", "any");
     return `?${params.toString()}`;
   }
 
@@ -199,6 +223,7 @@ export default async function CategorySpendingReport({
         {rows.reduce((s, r) => s + r.item_count, 0) === 1 ? "" : "s"} · period:{" "}
         {range.label}
       </p>
+      <LabelFilter labels={(labelList || []) as LabelRow[]} items={[]} />
 
       {/* Filters */}
       <div className="surface p-3 mb-5 flex flex-wrap items-center gap-2 text-xs">
@@ -297,7 +322,7 @@ export default async function CategorySpendingReport({
               </thead>
               <tbody>
                 {rows.map((r) => {
-                  const drillHref = `/reports/categories/${encodeURIComponent(r.category)}?period=${period}${profileId != null ? `&profile_id=${profileId}` : ""}`;
+                  const drillHref = withLabels(`/reports/categories/${encodeURIComponent(r.category)}?period=${period}${profileId != null ? `&profile_id=${profileId}` : ""}`);
                   const share =
                     grandTotal !== 0
                       ? Math.round((r.total / grandTotal) * 100)

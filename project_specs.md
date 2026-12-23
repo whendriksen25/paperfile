@@ -509,6 +509,60 @@ on its library card; the document page had no button.
 **Done when:** both buttons clear the review flag, show green, and the document
 drops out of the review list and counter.
 
+## Labels (topics) with suggestions — approved [2026-12-23], migration 022
+
+**Problem:** documents are only grouped by person, year and type. There is no
+way to keep everything about one subject together, such as a holiday, the house
+or the car. The AI's current "tags" are free words that vary a lot
+(grocery / groceries, health / medical), so they don't work as folders.
+
+**What you get**
+- **Labels page** (under Organization, next to Profiles and Categories): make,
+  rename, colour and delete your own labels, e.g. "Holiday Cádiz 2026", "House",
+  "Car". A label can optionally have a **date range** (e.g. 1–21 Aug 2026).
+- **A document can have several labels** and still belongs to one profile.
+  Dropbox stays exactly as it is.
+- **Suggestions, three ways:**
+  1. **AI on new scans:** Claude gets your list of labels and picks the ones that
+     fit. It may also **propose a new label**, shown as "○ new: Kerstmarkt?";
+     confirming it creates the label.
+  2. **Date range:** a document dated inside a label's date range is suggested
+     for that label, without AI and at no cost.
+  3. **Older documents:** when you make or edit a label, a button **Find
+     documents** lists the likely matches (by date range and text search) to tick.
+- **Confirming works like the profile:** a suggested label shows amber as
+  "○ Holiday Cádiz 2026?"; one click turns it green "✓ Holiday Cádiz 2026".
+  The **File it** button on the document page confirms the profile and the
+  suggested labels in one go. An × removes a wrong suggestion.
+- **Nothing is confirmed automatically:** every suggestion waits for your click.
+- **Finding:** filter and group the library by label; the label shows on the
+  card; the search box and the Paperfile Assistant also find documents by label.
+- **Combining filters:** pick several labels, with a switch **all of these**
+  (e.g. Holiday *and* Car) or **any of these** (Holiday *or* House). The label
+  filter also combines with the existing **item categories** on receipts
+  (e.g. Groceries → fruit): "Holiday Cádiz 2026 + fruit" shows the holiday
+  receipts with fruit on them.
+- **Reports → Categories** gets the same label filter, so you can see e.g. how
+  much went to fruit, or to groceries, during the holiday.
+
+**Data:** new tables `labels` (name, colour, optional date range, per user) and
+`document_labels` (document, label, suggested or confirmed). Row-level security
+on both, the same as the other tables. One migration; asks your "OK migration"
+before it runs. The existing AI "tags" stay as they are.
+
+**Cost:** about the same per scan; your label list adds a few words to each AI
+request. Date-range and "Find documents" suggestions use no AI.
+
+**Out of scope:** labels as Dropbox folders (that was option A); sharing labels
+with other people.
+
+**Done when:** you make "Holiday Cádiz 2026" with a date range; "Find documents"
+suggests the August receipts; confirming turns them green; a new scan gets a
+correct suggestion; the library filter by label shows exactly the confirmed ones.
+
+**Your decisions (2026-12-23):** AI may propose new labels; every suggestion
+needs your click for now.
+
 ## Out of scope for v1
 
 - Multi-user collaboration, sharing, document-level permissions.

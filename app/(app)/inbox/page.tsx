@@ -10,6 +10,14 @@ import { SearchInput } from "@/components/inbox/search-input";
 import { SelectModeProvider } from "@/components/inbox/select-mode-context";
 import { InboxBulkControls } from "@/components/inbox/inbox-bulk-controls";
 import { SelectableCard } from "@/components/inbox/selectable-card";
+import { LabelFilter } from "@/components/labels/label-filter";
+import type { LabelRow } from "@/lib/labels-shared";
+import {
+  documentIdsForLabels,
+  itemCategoryFilter,
+  labelAwareSearch,
+  parseLabelIds,
+} from "@/lib/services/labels";
 import { titleCase } from "@/lib/utils/format";
 import {
   INBOX_CARD_FIELDS,
@@ -34,6 +42,9 @@ export default async function InboxPage({
     sort?: string;
     needs_review?: string;
     q?: string;
+    labels?: string;
+    match?: string;
+    item?: string;
   }>;
 }) {
   const sp = await searchParams;
@@ -46,6 +57,11 @@ export default async function InboxPage({
   // Sort: "added" (default) = newest upload first — "what did I just
   // scan?". "docdate" = by the date printed ON the document.
   const sort: SortKey = sp.sort === "docdate" ? "docdate" : "added";
+  // Label + receipt-item filters (spec "Labels", 2026-12-23).
+  const labelIds = parseLabelIds(sp.labels);
+  const labelMatch: "all" | "any" = sp.match === "any" ? "any" : "all";
+  const itemFilter = (sp.item || "").trim().toLowerCase();
+  const labelFilterActive = labelIds.length > 0 || !!itemFilter;
   const supabase = await createClient();
 
   // When grouping is on, we need the full visible set to bucket correctly,
@@ -55,7 +71,7 @@ export default async function InboxPage({
   // off and sort is default we render the first INBOX_PAGE_SIZE (10)
   // server-side and let the client stream more via IntersectionObserver.
   const initialLimit =
-    group === "none" && sort === "added" ? INBOX_PAGE_SIZE : 200;
+    group === "none" && sort === "added" && !labelFilterActive ? INBOX_PAGE_SIZE : 200;
 
   let q = supabase
     .from("documents")
@@ -84,7 +100,7 @@ export default async function InboxPage({
   const searchQuery = (sp.q || "").trim();
 
   if (sp.batch) q = q.eq("batch", sp.batch);
-  if (sp.profile_id && !triage && !searchQuery) {
+  if (sp.profile_id && !triage && !searchQuery && !labelFilterActive) {
     q = q.eq("primary_profile_id", Number(sp.profile_id));
   }
   if (sp.type) q = q.eq("document_type", sp.type);
@@ -94,11 +110,21 @@ export default async function InboxPage({
   // Search: uses the existing `fts` GIN index (same machinery as /search).
   // websearch syntax accepts quoted phrases and AND/OR semantics naturally.
   if (searchQuery) {
-    q = q.textSearch("fts", searchQuery, {
-      type: "websearch",
-      config: "simple",
-    });
+    // Full-text OR a confirmed label whose name matches the search.
+    const labelOr = await labelAwareSearch(supabase, searchQuery);
+    q = labelOr
+      ? q.or(labelOr)
+      : q.textSearch("fts", searchQuery, {
+          type: "websearch",
+          config: "simple",
+        });
   }
+  if (labelIds.length > 0) {
+    const ids = await documentIdsForLabels(supabase, labelIds, labelMatch);
+    // No match → an id that can't exist, so the list is empty.
+    q = q.in("id", ids.length ? ids.slice(0, 1000) : ["00000000-0000-0000-0000-000000000000"]);
+  }
+  if (itemFilter) q = q.contains("extracted_fields", itemCategoryFilter(itemFilter));
 
   // Category counts come from a server-side GROUP BY function instead of
   // shipping N rows over the wire. RLS-scoped via SECURITY INVOKER.
@@ -108,6 +134,14 @@ export default async function InboxPage({
       supabase.from("profiles").select("*"),
       supabase.rpc("documents_type_counts"),
     ]);
+  const [{ data: labelList }, { data: itemTokens }] = await Promise.all([
+    supabase.from("labels").select("id, name, color, date_from, date_to, proposed").eq("proposed", false).order("name"),
+    supabase
+      .from("line_item_taxonomy")
+      .select("token")
+      .order("usage_count", { ascending: false })
+      .limit(80),
+  ]);
 
   // Reshape so DocumentCard can keep reading doc.extracted_fields.payment_status
   // — same shape as before, just without the heavy ocr_text/full JSONB.
@@ -118,7 +152,7 @@ export default async function InboxPage({
   // contains all matching docs (or when grouping is on — grouping fetches up
   // to 200 in one go and doesn't paginate).
   const initialNextCursor =
-    group === "none" && sort === "added" && docs.length === initialLimit
+    group === "none" && sort === "added" && !labelFilterActive && docs.length === initialLimit
       ? docs[docs.length - 1].created_at
       : null;
   const profilesById = new Map(
@@ -130,7 +164,7 @@ export default async function InboxPage({
 
   // Selection state is cleared whenever the inbox filters change — the
   // resetKey is a stable string derived from the active search params.
-  const resetKey = `${sp.profile_id || "all"}:${sp.type || "all"}:${sp.batch || "all"}:${sp.needs_review || "0"}:${searchQuery || "all"}:${sort}`;
+  const resetKey = `${sp.profile_id || "all"}:${sp.type || "all"}:${sp.batch || "all"}:${sp.needs_review || "0"}:${searchQuery || "all"}:${sort}:${sp.labels || ""}:${labelMatch}:${itemFilter}`;
   const profilesArray = (profileData || []) as ProfileRow[];
 
   return (
@@ -145,7 +179,8 @@ export default async function InboxPage({
             {docs.length} {docs.length === 1 ? "document" : "documents"}
             {triage ? " awaiting confirmation" : ""}
             {sp.type ? ` of type "${titleCase(sp.type)}"` : ""}
-            {sp.batch ? ` in batch "${sp.batch}"` : ""}.
+            {sp.batch ? ` in batch "${sp.batch}"` : ""}
+            {labelFilterActive ? " with the chosen labels" : ""}.
             {triage && (
               <>
                 {" · "}
@@ -291,6 +326,11 @@ export default async function InboxPage({
         </div>
       )}
 
+      <LabelFilter
+        labels={(labelList || []) as LabelRow[]}
+        items={Array.from(new Set(((itemTokens || []) as { token: string }[]).map((t) => t.token))).sort()}
+      />
+
       <div className="mb-5">
         <SearchInput />
       </div>
@@ -309,7 +349,7 @@ export default async function InboxPage({
             to add the first one.
           </p>
         </div>
-      ) : group === "none" && sort === "docdate" ? (
+      ) : group === "none" && (sort === "docdate" || labelFilterActive) ? (
         // Document-date sort can't use the created_at-keyed infinite
         // scroll cursor — render the (up to 200) fetched docs flat.
         <div className="grid gap-3">

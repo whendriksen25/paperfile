@@ -20,7 +20,7 @@ export function FileItButton({ documentId }: { documentId: string }) {
     setBusy(true);
     setError(null);
     try {
-      const res = await fetch(`/api/documents/${documentId}/confirm-profile`, {
+      const res = await fetch(`/api/documents/${documentId}/confirm-profile?labels=1`, {
         method: "POST",
       });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);

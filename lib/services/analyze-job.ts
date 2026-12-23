@@ -1,3 +1,4 @@
+import { suggestLabelsForDocument } from "@/lib/services/labels";
 import Anthropic from "@anthropic-ai/sdk";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { AI_MODEL_SMART } from "@/lib/ai/pricing";
@@ -1160,6 +1161,7 @@ async function finishStep(
       .single();
     if (insErr) throw insErr;
     childDocId = (insRow as { id: string }).id;
+    await suggestLabelsForDocument(admin, childDocId);
 
     // Spawn the child's action row if needed.
     if (needsAction && extraction.action_summary && actionType) {

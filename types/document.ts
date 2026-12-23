@@ -56,6 +56,8 @@ export interface DocumentRow {
   title: string | null;
   summary: string | null;
   tags: string[] | null;
+  /** Labels embedded by the library query (document_labels → labels). */
+  doc_labels?: import("@/lib/labels-shared").DocLabel[];
   extracted_fields: Record<string, unknown> | null;
 
   ocr_text: string | null;

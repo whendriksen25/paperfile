@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { confirmSuggestedLabels } from "@/lib/services/labels";
 
 export const runtime = "nodejs";
 
@@ -15,7 +16,7 @@ export const runtime = "nodejs";
  * that one moves the file in storage too.
  */
 export async function POST(
-  _request: Request,
+  request: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
   const { id } = await params;
@@ -33,6 +34,10 @@ export async function POST(
 
   if (error) {
     return NextResponse.json({ error: error.message }, { status: 500 });
+  }
+  // "File it" (?labels=1) also confirms the suggested labels in one go.
+  if (new URL(request.url).searchParams.get("labels") === "1") {
+    await confirmSuggestedLabels(supabase, id);
   }
   return NextResponse.json({ ok: true });
 }

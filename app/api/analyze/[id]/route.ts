@@ -1,3 +1,4 @@
+import { suggestLabelsForDocument } from "@/lib/services/labels";
 import { NextRequest, NextResponse } from "next/server";
 import { createClient, createServiceClient } from "@/lib/supabase/server";
 import { getStorage } from "@/lib/storage";
@@ -950,6 +951,9 @@ export async function POST(
       return NextResponse.json({ error: updateErr.message }, { status: 500 });
     }
 
+    // 6b. Label suggestions (date range + AI). Never blocks or fails the analysis.
+    await suggestLabelsForDocument(admin, id);
+
     // 7. Action handling — a doc may now have MULTIPLE concurrent actions,
     //    e.g. "Pay €76.60" AND "Send to bookkeeping". Each is keyed by
     //    (document_id, action_type) thanks to migration 007.
@@ -1372,6 +1376,7 @@ export async function POST(
           }
           const childId = (insRow as { id: string }).id;
           childIds.push(childId);
+          await suggestLabelsForDocument(admin, childId);
 
           // Create a pay-action for the child if it has one.
           if (childNeedsAction && child.action_summary && childActionType) {

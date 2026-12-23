@@ -20,7 +20,9 @@ export const INBOX_CARD_FIELDS =
   // without joining bank_transactions or pulling the full extracted_fields.
   "extracted_fields_bank_summary:extracted_fields->_bank_summary, " +
   "extracted_fields_reconciliation:extracted_fields->_reconciliation, " +
-  "extracted_fields_first_seen:extracted_fields->_first_seen_sender";
+  "extracted_fields_first_seen:extracted_fields->_first_seen_sender, " +
+  // Labels (topics) — confirmed and suggested — for the card's pills.
+  "doc_labels:document_labels(status, label:labels(id, name, color, date_from, date_to, proposed))";
 
 /**
  * Convert one projected row back to the `DocumentRow` shape the cards expect.

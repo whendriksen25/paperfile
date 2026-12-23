@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { labelAwareSearch } from "@/lib/services/labels";
 import { createClient } from "@/lib/supabase/server";
 import {
   INBOX_CARD_FIELDS,
@@ -56,7 +57,13 @@ export async function GET(request: NextRequest) {
     .limit(limit);
 
   const hasSearch = !!(q && q.trim());
-  if (hasSearch) query = query.textSearch("fts", q!, { type: "websearch", config: "simple" });
+  if (hasSearch) {
+    // Full-text OR a confirmed label whose name matches the search.
+    const labelOr = await labelAwareSearch(supabase, q!);
+    query = labelOr
+      ? query.or(labelOr)
+      : query.textSearch("fts", q!, { type: "websearch", config: "simple" });
+  }
   if (type) query = query.eq("document_type", type);
   if (batch) query = query.eq("batch", batch);
   // Profile filter is intentionally suppressed in triage mode AND while
