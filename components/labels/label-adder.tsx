@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Plus } from "lucide-react";
 import { Spinner } from "@/components/ui/spinner";
+import { savePendingLabel, setPendingLabel, usePendingLabel } from "@/lib/pending-label";
 
 /** Document page: add a label by hand — pick an existing one or type a new name. */
 export function LabelAdder({
@@ -14,7 +15,7 @@ export function LabelAdder({
   existing: string[];
 }) {
   const router = useRouter();
-  const [name, setName] = useState("");
+  const name = usePendingLabel(documentId);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -24,13 +25,7 @@ export function LabelAdder({
     setBusy(true);
     setError(null);
     try {
-      const res = await fetch(`/api/documents/${documentId}/labels`, {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ name, action: "add" }),
-      });
-      if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || "Failed");
-      setName("");
+      await savePendingLabel(documentId);
       router.refresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed");
@@ -44,7 +39,7 @@ export function LabelAdder({
       <input
         list={`labels-${documentId}`}
         value={name}
-        onChange={(e) => setName(e.target.value)}
+        onChange={(e) => setPendingLabel(documentId, e.target.value)}
         placeholder="Add a label, e.g. Holiday Cádiz 2026"
         className="input text-sm flex-1"
         aria-label="Add a label"

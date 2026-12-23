@@ -263,3 +263,79 @@ export async function suggestLabelsForDocument(admin: Db, documentId: string) {
     console.warn("[labels] suggestLabelsForDocument failed", e);
   }
 }
+
+/**
+ * Suggest a label on documents that are already archived: every document
+ * dated inside the label's range gets an unconfirmed "date" suggestion, and
+ * unconfirmed date suggestions that no longer match are removed. Confirmed
+ * labels and AI suggestions are never touched. Returns how many documents
+ * match. Throws on a database error.
+ */
+export async function syncDateSuggestions(
+  db: Db,
+  userId: string,
+  label: LabelRow
+): Promise<number> {
+  const matching = new Set<string>();
+  if (!label.proposed && (label.date_from || label.date_to)) {
+    const PAGE = 1000;
+    for (let offset = 0; ; offset += PAGE) {
+      let q = db
+        .from("documents")
+        .select("id, document_type")
+        .eq("user_id", userId)
+        .neq("status", "deleted")
+        .order("id")
+        .range(offset, offset + PAGE - 1);
+      if (label.date_from) q = q.gte("document_date", label.date_from);
+      if (label.date_to) q = q.lte("document_date", label.date_to);
+      const { data, error } = await q;
+      if (error) throw error;
+      const rows = (data || []) as { id: string; document_type: string | null }[];
+      for (const d of rows) {
+        if (!NO_LABEL_TYPES.has(d.document_type || "")) matching.add(d.id);
+      }
+      if (rows.length < PAGE) break;
+    }
+  }
+
+  const { data: old, error: oldErr } = await db
+    .from("document_labels")
+    .select("document_id")
+    .eq("label_id", label.id)
+    .eq("status", "suggested")
+    .eq("source", "date");
+  if (oldErr) throw oldErr;
+  const stale = ((old || []) as { document_id: string }[])
+    .map((r) => r.document_id)
+    .filter((id) => !matching.has(id));
+  for (let i = 0; i < stale.length; i += 100) {
+    const { error } = await db
+      .from("document_labels")
+      .delete()
+      .eq("label_id", label.id)
+      .eq("status", "suggested")
+      .eq("source", "date")
+      .in("document_id", stale.slice(i, i + 100));
+    if (error) throw error;
+  }
+
+  const rows = Array.from(matching).map((document_id) => ({
+    document_id,
+    label_id: label.id,
+    user_id: userId,
+    status: "suggested",
+    source: "date",
+  }));
+  for (let i = 0; i < rows.length; i += 500) {
+    // Existing links (confirmed, AI) win: duplicates are left as they are.
+    const { error } = await db
+      .from("document_labels")
+      .upsert(rows.slice(i, i + 500), {
+        onConflict: "document_id,label_id",
+        ignoreDuplicates: true,
+      });
+    if (error) throw error;
+  }
+  return matching.size;
+}

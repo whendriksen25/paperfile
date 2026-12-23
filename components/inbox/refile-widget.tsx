@@ -5,6 +5,12 @@ import { useRouter } from "next/navigation";
 import { Sparkles, FolderInput, Wand2, Loader2, X } from "lucide-react";
 import { Spinner } from "@/components/ui/spinner";
 import { AnalyzeProgressPanel } from "@/components/inbox/analyze-progress-panel";
+import {
+  recentNotice,
+  rememberNotice,
+  savePendingLabel,
+  usePendingLabel,
+} from "@/lib/pending-label";
 import type { ProfileRow } from "@/types/document";
 
 /**
@@ -87,7 +93,9 @@ export function RefileWidget({
   // to remember which button does what.
   const isMultiDoc = !!(hasOriginalScan || isMultiDocParent);
   const [error, setError] = useState<string | null>(null);
-  const [doneMessage, setDoneMessage] = useState<string | null>(null);
+  const [doneMessage, setDoneMessage] = useState<string | null>(() =>
+    recentNotice(documentId)
+  );
   // After save: if siblings exist with a different classification, show a
   // banner offering one-click "apply this correction to all of them."
   const [propagation, setPropagation] = useState<{
@@ -108,6 +116,8 @@ export function RefileWidget({
   // Has the user changed anything?
   const dirty =
     profileId !== currentProfileId || docType !== (currentDocumentType || "");
+  // A label typed in "Add a label" but not added yet is saved here too.
+  const hasTypedLabel = usePendingLabel(documentId).trim() !== "";
 
   async function save() {
     setSaving(true);
@@ -116,6 +126,16 @@ export function RefileWidget({
     setPropagation(null);
     setPropagateMessage(null);
     try {
+      const labelSaved = await savePendingLabel(documentId);
+      if (!dirty) {
+        // Only a label was typed: leave the file, profile and type alone.
+        if (labelSaved) {
+          setDoneMessage("Saved — label added.");
+          rememberNotice(documentId, "Saved — label added.");
+        }
+        router.refresh();
+        return;
+      }
       const res = await fetch(`/api/documents/${documentId}/refile`, {
         method: "POST",
         headers: { "content-type": "application/json" },
@@ -126,7 +146,11 @@ export function RefileWidget({
       });
       const json = await res.json();
       if (!res.ok) throw new Error(json.error || "Refile failed");
-      setDoneMessage("Saved — file moved in Dropbox.");
+      const message = labelSaved
+        ? "Saved — label added and file moved in Dropbox."
+        : "Saved — file moved in Dropbox.";
+      setDoneMessage(message);
+      rememberNotice(documentId, message);
       router.refresh();
       // If the server tells us there are siblings out of sync, surface
       // the propagation banner so the user can apply this correction
@@ -302,12 +326,12 @@ export function RefileWidget({
       <div className="mt-3 flex flex-wrap items-center gap-2">
         <button
           onClick={save}
-          disabled={!dirty || saving}
+          disabled={(!dirty && !hasTypedLabel) || saving}
           className="btn-primary text-xs !py-2"
         >
           {saving ? (
             <>
-              <Spinner className="h-3.5 w-3.5" /> Moving…
+              <Spinner className="h-3.5 w-3.5" /> {dirty ? "Moving…" : "Saving…"}
             </>
           ) : (
             <>

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { syncDateSuggestions, type LabelRow } from "@/lib/services/labels";
 import { cleanLabelInput } from "@/lib/services/label-input";
 
 export const runtime = "nodejs";
@@ -47,6 +48,16 @@ export async function POST(request: Request) {
     const msg = error.code === "23505" ? "You already have a label with this name." : error.message;
     return NextResponse.json({ error: msg }, { status: 400 });
   }
+  // A label with dates is suggested on matching older documents right away.
+  let suggestFailed = false;
+  if (data.date_from || data.date_to) {
+    try {
+      await syncDateSuggestions(supabase, user.id, data as LabelRow);
+    } catch (e) {
+      console.error("[api/labels] date suggestions failed", e);
+      suggestFailed = true;
+    }
+  }
   console.log("[api/labels] POST end");
-  return NextResponse.json({ label: data });
+  return NextResponse.json({ label: data, suggest_failed: suggestFailed });
 }

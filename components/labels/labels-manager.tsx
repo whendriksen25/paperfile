@@ -11,6 +11,8 @@ import { formatDate, formatMoney } from "@/lib/utils/format";
 
 type Label = LabelRow & { confirmed: number; suggested: number };
 type Draft = { name: string; color: string; date_from: string; date_to: string };
+const SUGGEST_FAILED =
+  "The label is saved, but suggesting it on older documents failed. Use Find documents, or save again.";
 const EMPTY: Draft = { name: "", color: "purple", date_from: "", date_to: "" };
 
 async function call(url: string, method: string, body?: unknown) {
@@ -56,6 +58,7 @@ export function LabelsManager() {
       setDraft(EMPTY);
       await load();
       setFindFor(j.label.id);
+      if (j.suggest_failed) setError(SUGGEST_FAILED);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed");
     } finally {
@@ -207,7 +210,10 @@ function LabelLine({
         <div className="space-y-3">
           <DraftFields draft={draft} setDraft={setDraft} />
           <div className="flex gap-2">
-            <Button onClick={() => run(() => call(`/api/labels/${label.id}`, "PATCH", toBody(draft)))} disabled={busy}>
+            <Button onClick={() => run(async () => {
+                const j = await call(`/api/labels/${label.id}`, "PATCH", toBody(draft));
+                if (j.suggest_failed) throw new Error(SUGGEST_FAILED);
+              })} disabled={busy}>
               {busy ? <Spinner /> : "Save"}
             </Button>
             <button className="pill bg-muted" onClick={() => setEditing(false)}>Cancel</button>

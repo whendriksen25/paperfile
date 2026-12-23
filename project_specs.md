@@ -563,6 +563,37 @@ correct suggestion; the library filter by label shows exactly the confirmed ones
 **Your decisions (2026-12-23):** AI may propose new labels; every suggestion
 needs your click for now.
 
+## Labels: save what you typed, suggest on older documents — approved [2026-12-23]
+
+**Problem 1:** text typed in "Add a label" is only saved with the **Add** button.
+**Save & re-file** and **File it** ignore it.
+
+- Both buttons also save a label that is typed but not added yet, as confirmed.
+- **Save & re-file** becomes clickable when only a label was typed. In that case
+  the file isn't moved in Dropbox and the profile and type stay as they are.
+- If saving the label fails, a red message says so and the text stays in the box.
+
+**Problem 2:** a label's dates only suggest it on new scans, not on documents
+that are already in Paperfile.
+
+- When you make a label with dates, or change its dates, matching older
+  documents get an amber "○ name?" suggestion straight away.
+- Nothing is confirmed until you click. **Find documents** stays, for confirming
+  many at once.
+- Bank statements and multi-receipt scans are skipped, as they are now.
+- When the dates change, unconfirmed date suggestions outside the new dates are
+  removed. Confirmed labels are never touched.
+- A suggestion you removed with × can come back if you later change the
+  label's dates.
+
+**Your existing label** "Holiday Camping Mas de Rey" gets its suggestions once you
+open **Edit** and click **Save**.
+
+**Cost:** none. Date matching uses no AI. No database change.
+
+**Done when:** a typed label is saved by both buttons; a new label with dates shows
+amber on the matching older documents, and only on those.
+
 ## Out of scope for v1
 
 - Multi-user collaboration, sharing, document-level permissions.
