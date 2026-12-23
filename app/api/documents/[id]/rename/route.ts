@@ -1,3 +1,4 @@
+import { CUSTOM_NAME_KEY, customFilename } from "@/lib/utils/custom-filename";
 import { NextRequest, NextResponse } from "next/server";
 import { createClient, createServiceClient } from "@/lib/supabase/server";
 import { getStorage } from "@/lib/storage";
@@ -46,7 +47,7 @@ export async function POST(
     const admin = await createServiceClient();
     const { data: doc, error } = await admin
       .from("documents")
-      .select("id, dropbox_path, storage_provider, file_name")
+      .select("id, dropbox_path, storage_provider, file_name, extracted_fields")
       .eq("id", id)
       .eq("user_id", user.id)
       .maybeSingle();
@@ -103,6 +104,13 @@ export async function POST(
 
     const update: Record<string, unknown> = { dropbox_path: newPath };
     if (shareLink) update.dropbox_shared_link = shareLink;
+    // The document had an own name from combining photos: the new one replaces it.
+    if (customFilename(doc)) {
+      update.extracted_fields = {
+        ...(doc.extracted_fields as Record<string, unknown>),
+        [CUSTOM_NAME_KEY]: userBase,
+      };
+    }
     const { error: updateErr } = await admin
       .from("documents")
       .update(update)

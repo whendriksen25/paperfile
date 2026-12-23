@@ -917,7 +917,10 @@ export default async function DocumentDetail({
       {doc.extracted_fields &&
         Object.keys(doc.extracted_fields).filter(
           (k) =>
-            k !== "line_items" && k !== "_profile_match" && k !== "_transcript"
+            k !== "line_items" &&
+            k !== "_profile_match" &&
+            k !== "_transcript" &&
+            k !== "_custom_filename"
         ).length > 0 && (
           <div className="surface p-5 mb-5">
             <h2 className="section-label mb-3">Fields</h2>
@@ -927,7 +930,8 @@ export default async function DocumentDetail({
                   ([k]) =>
                     k !== "line_items" &&
                     k !== "_profile_match" &&
-                    k !== "_transcript"
+                    k !== "_transcript" &&
+                    k !== "_custom_filename"
                 )
                 .map(([k, v]) => (
                   <Row

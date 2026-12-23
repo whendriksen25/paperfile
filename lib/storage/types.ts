@@ -32,6 +32,8 @@ export interface BuildDestinationParams {
   sender?: string | null;
   /** Title fallback when sender is empty. */
   title?: string | null;
+  /** Name the user chose (without extension). Wins over the logical name. */
+  customName?: string | null;
 }
 
 export interface StorageAdapter {

@@ -1,3 +1,4 @@
+import { customFilename } from "@/lib/utils/custom-filename";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { getStorage } from "@/lib/storage";
 
@@ -42,6 +43,7 @@ interface DocRow {
   id: string;
   user_id: string;
   file_name: string | null;
+  custom_filename?: string | null;
   document_type: string | null;
   document_date: string | null;
   sender: string | null;
@@ -94,7 +96,7 @@ export async function reassignDocumentsToProfile(
   let q = admin
     .from("documents")
     .select(
-      "id, user_id, file_name, document_type, document_date, sender, title, primary_profile_id, dropbox_path, dropbox_shared_link, storage_provider, status"
+      "id, user_id, file_name, document_type, document_date, sender, title, primary_profile_id, dropbox_path, dropbox_shared_link, storage_provider, status, custom_filename:extracted_fields->>_custom_filename"
     )
     .in("id", safeIds);
   if (opts.userId) q = q.eq("user_id", opts.userId);
@@ -129,6 +131,7 @@ export async function reassignDocumentsToProfile(
 
     const storage = getStorage(d.storage_provider);
     const destination = storage.buildDestinationPath({
+      customName: customFilename(d),
       profileSlug: toProfile.name,
       documentType: d.document_type,
       documentDateISO: d.document_date,

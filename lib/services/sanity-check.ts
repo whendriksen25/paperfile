@@ -1,3 +1,4 @@
+import { customFilename } from "@/lib/utils/custom-filename";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { Dropbox } from "dropbox";
 import { getStorage } from "@/lib/storage";
@@ -53,6 +54,7 @@ interface DocRow {
   id: string;
   user_id: string;
   file_name: string | null;
+  custom_filename?: string | null;
   file_size_bytes: number | null;
   document_type: string | null;
   document_date: string | null;
@@ -322,6 +324,7 @@ async function reclassifyByHistory(
         : null;
 
       const destination = storage.buildDestinationPath({
+        customName: customFilename(d),
         profileSlug: profileName,
         documentType: winnerType,
         documentDateISO: d.document_date,
@@ -397,7 +400,7 @@ export async function runSanityCheck(
   const { data: docs, error } = await admin
     .from("documents")
     .select(
-      "id, user_id, file_name, file_size_bytes, document_type, document_date, sender, title, primary_profile_id, dropbox_path, dropbox_shared_link, storage_provider, status, needs_review"
+      "id, user_id, file_name, file_size_bytes, document_type, document_date, sender, title, primary_profile_id, dropbox_path, dropbox_shared_link, storage_provider, status, needs_review, custom_filename:extracted_fields->>_custom_filename"
     )
     .eq("user_id", userId)
     .eq("status", "processed");
@@ -419,7 +422,7 @@ export async function runSanityCheck(
   const { data: docsAfter } = await admin
     .from("documents")
     .select(
-      "id, user_id, file_name, file_size_bytes, document_type, document_date, sender, title, primary_profile_id, dropbox_path, dropbox_shared_link, storage_provider, status, needs_review"
+      "id, user_id, file_name, file_size_bytes, document_type, document_date, sender, title, primary_profile_id, dropbox_path, dropbox_shared_link, storage_provider, status, needs_review, custom_filename:extracted_fields->>_custom_filename"
     )
     .eq("user_id", userId)
     .eq("status", "processed");

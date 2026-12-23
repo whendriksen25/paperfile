@@ -1,3 +1,4 @@
+import { customFilename } from "@/lib/utils/custom-filename";
 import { NextRequest, NextResponse } from "next/server";
 import { createClient, createServiceClient } from "@/lib/supabase/server";
 import { getStorage } from "@/lib/storage";
@@ -89,6 +90,7 @@ export async function POST(
 
     const storage = getStorage(doc.storage_provider);
     const destination = storage.buildDestinationPath({
+      customName: customFilename(doc),
       profileSlug: profileName,
       documentType: targetDocType,
       documentDateISO: doc.document_date,

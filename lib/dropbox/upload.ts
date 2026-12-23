@@ -174,6 +174,8 @@ export function buildDestinationPath(params: {
   sender?: string | null;
   /** Title fallback when sender is empty. Optional. */
   title?: string | null;
+  /** Name the user chose (without extension). Wins over the logical name. */
+  customName?: string | null;
 }): string {
   const root = dropboxRootFolder();
   const profile = safeSegment(params.profileSlug || "_unsorted");
@@ -186,7 +188,9 @@ export function buildDestinationPath(params: {
   // Use the new logical name when we have any signal to build one;
   // otherwise keep the caller's filename (preserves backward compat).
   const useLogical = !!(params.sender || params.title);
-  const filename = useLogical
+  const filename = params.customName
+    ? safeSegment(`${params.customName}${fileExtension(params.filename)}`)
+    : useLogical
     ? safeSegment(
         buildLogicalFilename({
           documentDateISO: params.documentDateISO,

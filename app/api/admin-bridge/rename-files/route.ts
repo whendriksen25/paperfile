@@ -1,3 +1,4 @@
+import { customFilename } from "@/lib/utils/custom-filename";
 import { NextRequest, NextResponse } from "next/server";
 import { createClient, createServiceClient } from "@/lib/supabase/server";
 import { getStorage } from "@/lib/storage";
@@ -56,7 +57,7 @@ export async function POST(request: NextRequest) {
   const { data: docs, error } = await admin
     .from("documents")
     .select(
-      "id, file_name, document_type, document_date, sender, title, primary_profile_id, dropbox_path, storage_provider, status"
+      "id, file_name, document_type, document_date, sender, title, primary_profile_id, dropbox_path, storage_provider, status, custom_filename:extracted_fields->>_custom_filename"
     )
     .eq("user_id", user.id)
     .in("status", ["processed"])
@@ -120,6 +121,7 @@ export async function POST(request: NextRequest) {
     }
 
     const destination = storage.buildDestinationPath({
+      customName: customFilename(doc),
       profileSlug: profileName,
       documentType: doc.document_type,
       documentDateISO: doc.document_date,

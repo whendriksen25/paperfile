@@ -23,6 +23,8 @@ export interface DirectUploadMeta {
   batch?: string | null;
   profileId?: number | string | null;
   tags?: string[];
+  /** Combined photos: the name the user typed, kept as the file name. */
+  customName?: string | null;
 }
 
 export interface FinalizeResult {
@@ -82,6 +84,7 @@ export async function directUpload(
       batch: meta.batch ?? null,
       profileId: meta.profileId ?? null,
       tags: meta.tags ?? [],
+      customName: meta.customName ?? null,
     }),
   });
   if (!finRes.ok) throw new Error(await finRes.text());

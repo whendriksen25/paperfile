@@ -605,6 +605,44 @@ whole page, menu included. Messages, open panels and typed text were lost, e.g.
 - Client components now survive a refresh. State copied from server props must
   follow new props (see `refile-widget.tsx`, `label-pills.tsx`).
 
+## Combined document name from the first page — approved [2026-12-23]
+
+**Today:** with "Combine into one document" on, the name box stays empty. Without a
+name the file is uploaded as, for example, `combined_1783502100905.pdf`. After the
+AI has read the whole document it gets the normal name in Dropbox (date + sender,
+e.g. `20260703_belastingdienst.pdf`). A name you typed yourself is lost at that
+moment.
+
+**What changes**
+- As soon as "Combine" is on and there is a photo, the AI reads **only the first
+  page** and fills in the name box, usually within a few seconds.
+- It uses the same rule as normal documents: **date_sender**, for example
+  `20260703_belastingdienst`. Without a sender it uses the title.
+- Under the box: "Suggested from page 1. You can change it."
+- **You stay in charge:** once you type in the box, it is never overwritten.
+  Otherwise a different first page gives a new suggestion.
+- **A name you typed or changed is kept** as the file name in Dropbox, inside the
+  normal folder (profile / year / type).
+- **A suggestion you left alone** may still improve after the AI has read all
+  pages, for example when the date is on page 2.
+- You never have to wait: you can scan before the suggestion is there. If the AI
+  can't read page 1, the box stays empty and everything works as it does today.
+
+**First page** = the first photo in the list.
+
+**Cost:** one small extra request per combined scan to the cheap, fast Claude
+model, expected to be less than one cent. No database change.
+
+**Not included:** renaming documents you already combined, and changing the order
+of the photos.
+
+**Done when:** picking photos with "Combine" on fills in a date_sender name from
+page 1; your own text is never overwritten and survives in Dropbox; a failed
+suggestion doesn't block the upload.
+
+**Stored as** `extracted_fields._custom_filename`; every `buildDestinationPath` call
+passes it as `customName` (see `lib/utils/custom-filename.ts`).
+
 ## Out of scope for v1
 
 - Multi-user collaboration, sharing, document-level permissions.

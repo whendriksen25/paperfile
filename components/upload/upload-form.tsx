@@ -22,6 +22,7 @@ import {
   shouldCompress,
 } from "@/lib/utils/compress-image-client";
 import { directUpload } from "@/lib/utils/direct-upload-client";
+import { useFirstPageName } from "./use-first-page-name";
 import { combineImagesToPdfClient } from "@/lib/utils/combine-images-client";
 
 interface PendingFile {
@@ -30,6 +31,13 @@ interface PendingFile {
   progress: "queued" | "compressing" | "uploading" | "done" | "failed";
   error?: string;
   documentId?: string;
+}
+
+function isImageFile(file: File): boolean {
+  return (
+    file.type.startsWith("image/") ||
+    /\.(jpe?g|png|webp|heic|heif|tiff?|gif)$/i.test(file.name)
+  );
 }
 
 export function UploadForm() {
@@ -58,7 +66,11 @@ export function UploadForm() {
   // When on, the server stitches all picked files into ONE multi-page PDF
   // and treats them as a single Paperfile document.
   const [combineMode, setCombineMode] = useState(false);
-  const [combinedName, setCombinedName] = useState("");
+  // What the user typed; null = untouched, so the suggestion is shown.
+  const [typedName, setTypedName] = useState<string | null>(null);
+  const firstPhoto = pending.find((f) => isImageFile(f.file)) || null;
+  const suggested = useFirstPageName(combineMode ? firstPhoto : null);
+  const combinedName = typedName ?? suggested.name ?? "";
 
   // NOTE: deliberately NOT pre-filling profileId from `active`. If we did,
   // every upload would be locked to the currently-selected profile and the AI
@@ -120,9 +132,7 @@ export function UploadForm() {
       }
       // Combine mode: force-normalise EVERY image page to JPEG (the browser
       // PDF stitch embeds JPEG). Single mode: only large images need it.
-      const isImage =
-        item.file.type.startsWith("image/") ||
-        /\.(jpe?g|png|webp|heic|heif|tiff?|gif)$/i.test(item.file.name);
+      const isImage = isImageFile(item.file);
       const mustCompress = combineMode ? isImage : shouldCompress(item.file);
       if (!mustCompress) {
         compressed.push(item);
@@ -187,6 +197,12 @@ export function UploadForm() {
           batch: batch || null,
           profileId: profileId || null,
           tags,
+          // Only a name the user typed or changed is kept; an untouched
+          // suggestion may still improve once the AI has read every page.
+          customName:
+            typedName?.trim() && typedName.trim() !== suggested.name
+              ? typedName.trim()
+              : null,
         });
         lastDocId = json.data?.id || null;
         if (json.duplicate && lastDocId) {
@@ -290,7 +306,7 @@ export function UploadForm() {
     // Reset combine-mode state so the next batch starts clean.
     if (combineMode) {
       setCombineMode(false);
-      setCombinedName("");
+      setTypedName(null);
     }
     // Touch anyFailed so the linter doesn't complain about an unused var
     // (we keep the flag because it documents intent at each catch site).
@@ -514,13 +530,19 @@ export function UploadForm() {
               <div className="mt-3 space-y-1.5">
                 <label className="section-label">Combined document name</label>
                 <Input
-                  placeholder="medical_bill_dec_2025"
+                  aria-label="Combined document name"
+                  placeholder={suggested.reading ? "Reading page 1…" : "20260703_belastingdienst"}
                   value={combinedName}
-                  onChange={(e) => setCombinedName(e.target.value)}
+                  onChange={(e) => setTypedName(e.target.value)}
                 />
                 <p className="text-[11px] text-muted-foreground">
-                  Optional. Becomes the filename of the stitched PDF; the AI still
-                  extracts the real title from the document content.
+                  {suggested.reading && typedName === null
+                    ? "Reading page 1 for a name. You don't have to wait for it."
+                    : suggested.name && combinedName === suggested.name
+                      ? "Suggested from page 1. You can change it."
+                      : typedName?.trim()
+                        ? "Your own name is kept as the file name."
+                        : "Optional. Left empty, the file gets a name after the AI has read it."}
                 </p>
               </div>
             )}

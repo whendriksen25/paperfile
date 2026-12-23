@@ -1,3 +1,4 @@
+import { CUSTOM_NAME_KEY, cleanFilenameBase } from "@/lib/utils/custom-filename";
 import { NextRequest, NextResponse } from "next/server";
 import { createClient, createServiceClient } from "@/lib/supabase/server";
 import { getStorage } from "@/lib/storage";
@@ -54,6 +55,7 @@ export async function POST(request: NextRequest) {
       person,
       profileId,
       tags,
+      customName,
     } = body;
 
     if (typeof path !== "string" || !path) {
@@ -129,6 +131,10 @@ export async function POST(request: NextRequest) {
       : [];
     const isCombined = combine === true || combine === "1" || combine === "true";
 
+    // Only for combined photos: the name the user typed is kept in storage.
+    const ownName =
+      isCombined && typeof customName === "string" ? cleanFilenameBase(customName) : "";
+
     // 3. Insert row (status = pending) — mirrors /api/upload's insert.
     const { data: row, error: insertError } = await admin
       .from("documents")
@@ -148,6 +154,7 @@ export async function POST(request: NextRequest) {
         person: typeof person === "string" && person ? person : null,
         primary_profile_id: profileIdNum,
         tags: tagList,
+        ...(ownName ? { extracted_fields: { [CUSTOM_NAME_KEY]: ownName } } : {}),
         status: "pending",
         uploaded_by: user.email || user.id,
       })

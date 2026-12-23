@@ -1,3 +1,4 @@
+import { CUSTOM_NAME_KEY, customFilename } from "@/lib/utils/custom-filename";
 import { suggestLabelsForDocument } from "@/lib/services/labels";
 import { NextRequest, NextResponse } from "next/server";
 import { createClient, createServiceClient } from "@/lib/supabase/server";
@@ -703,7 +704,16 @@ export async function POST(
       (profileMatchConfidence ?? 0) < PROFILE_AUTO_ASSIGN_THRESHOLD;
 
     // 4. Move file in storage backend to final destination
+    // A name the user typed when combining photos is kept on every (re-)analysis.
+    const customName = customFilename(doc);
+    if (customName) {
+      extraction.extracted_fields = {
+        ...(extraction.extracted_fields || {}),
+        [CUSTOM_NAME_KEY]: customName,
+      };
+    }
     const destination = storage.buildDestinationPath({
+      customName,
       profileSlug: profileName,
       documentType: extraction.document_type,
       documentDateISO: extraction.document_date,
