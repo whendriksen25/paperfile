@@ -719,7 +719,7 @@ export default async function DocumentDetail({
           ) : null}
 
           <div className="space-y-4">
-            <Field label="Labels">
+            <Field label="Current labels">
               <div className="flex flex-wrap items-center gap-2">
                 {docLabels.length === 0 && (
                   <span className="text-xs text-muted-foreground">No labels yet.</span>
