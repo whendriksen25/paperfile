@@ -370,9 +370,11 @@ export default async function InboxPage({
         // when the active filters change. Without it, the component's
         // useState(initialDocs) only fires on first mount and switching
         // filter (e.g. Pa → Suus) leaves stale Pa cards on screen even
-        // though the server returns the right Suus docs.
+        // though the server returns the right Suus docs. The render time is
+        // part of the key so router.refresh() (after confirming, moving or
+        // deleting) also starts the list over with fresh cards.
         <InboxInfiniteList
-          key={`inbox:${sp.profile_id || "all"}:${sp.type || "all"}:${sp.batch || "all"}:${sp.needs_review || "0"}:${searchQuery || "all"}`}
+          key={`inbox:${sp.profile_id || "all"}:${sp.type || "all"}:${sp.batch || "all"}:${sp.needs_review || "0"}:${searchQuery || "all"}:${Date.now()}`}
           initialDocs={docs}
           initialNextCursor={initialNextCursor}
           pageSize={INBOX_PAGE_SIZE}

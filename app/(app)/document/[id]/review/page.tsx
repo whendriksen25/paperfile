@@ -249,7 +249,10 @@ export default async function ReviewPage({
           all been resolved.
         </div>
       ) : (
-        <ReviewQueue items={items} allBills={allBills} />
+        <ReviewQueue
+          // A refresh after the last item starts over with what is left.
+          key={Date.now()}
+          items={items} allBills={allBills} />
       )}
     </div>
   );

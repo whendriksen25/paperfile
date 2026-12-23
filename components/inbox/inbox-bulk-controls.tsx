@@ -111,7 +111,11 @@ export function InboxBulkControls({
     return (
       <button
         type="button"
-        onClick={() => setSelectMode(true)}
+        onClick={() => {
+          setError(null);
+          setInfo(null);
+          setSelectMode(true);
+        }}
         title="Enter select mode to move documents to a different profile"
         className="text-xs font-bold inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-border text-foreground hover:bg-muted"
       >

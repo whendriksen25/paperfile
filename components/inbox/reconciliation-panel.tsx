@@ -75,6 +75,12 @@ export function ReconciliationPanel({
 }) {
   const router = useRouter();
   const [data, setData] = useState(initial);
+  // Follow the server's numbers after a refresh.
+  const [seen, setSeen] = useState(initial);
+  if (seen !== initial) {
+    setSeen(initial);
+    setData(initial);
+  }
   const [running, setRunning] = useState(false);
   const [resetting, setResetting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -492,6 +498,12 @@ function TransactionRow({
   const router = useRouter();
   const [busy, setBusy] = useState<string | null>(null);
   const [hidden, setHidden] = useState(false);
+  // Show the row again if the server still lists it after a refresh.
+  const [seen, setSeen] = useState(t);
+  if (seen !== t) {
+    setSeen(t);
+    setHidden(false);
+  }
   const isMatched = bucket === "matched" && t.matched_document_id;
   const showSuspicions =
     bucket === "suspicions" && t.suspicions && t.suspicions.length > 0;

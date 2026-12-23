@@ -88,6 +88,25 @@ export function RefileWidget({
   const [analyzeJobId, setAnalyzeJobId] = useState<string | null>(
     activeAnalyzeJobId || null
   );
+  // When the server reports a new profile, type or running job (after saving,
+  // re-analysing or a refresh), follow it instead of keeping the old choice.
+  const [seen, setSeen] = useState({
+    currentProfileId,
+    currentDocumentType,
+    activeAnalyzeJobId,
+  });
+  if (
+    seen.currentProfileId !== currentProfileId ||
+    seen.currentDocumentType !== currentDocumentType ||
+    seen.activeAnalyzeJobId !== activeAnalyzeJobId
+  ) {
+    setSeen({ currentProfileId, currentDocumentType, activeAnalyzeJobId });
+    if (seen.currentProfileId !== currentProfileId) setProfileId(currentProfileId);
+    if (seen.currentDocumentType !== currentDocumentType)
+      setDocType(currentDocumentType || "");
+    if (activeAnalyzeJobId && seen.activeAnalyzeJobId !== activeAnalyzeJobId)
+      setAnalyzeJobId(activeAnalyzeJobId);
+  }
   // True when this doc is a multi-doc parent — drives the smart routing
   // of the single "Re-analyse with AI" button so the user doesn't have
   // to remember which button does what.

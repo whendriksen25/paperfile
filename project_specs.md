@@ -594,6 +594,17 @@ open **Edit** and click **Save**.
 **Done when:** a typed label is saved by both buttons; a new label with dates shows
 amber on the matching older documents, and only on those.
 
+## No more page rebuild after saving — [2026-12-23]
+
+**Cause:** the root `app/loading.tsx` made every `router.refresh()` replace the
+whole page, menu included. Messages, open panels and typed text were lost, e.g.
+"Apply this correction to N other docs?" vanished before it could be clicked.
+
+- `app/loading.tsx` is removed; do NOT add a `loading.tsx` again. Navigation shows
+  a thin purple bar at the top instead (`components/layout/nav-progress.tsx`).
+- Client components now survive a refresh. State copied from server props must
+  follow new props (see `refile-widget.tsx`, `label-pills.tsx`).
+
 ## Out of scope for v1
 
 - Multi-user collaboration, sharing, document-level permissions.

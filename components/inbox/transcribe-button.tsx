@@ -21,6 +21,12 @@ export function TranscribeButton({
     "idle"
   );
   const [error, setError] = useState<string | null>(null);
+  // Turned into a "Retry" button by a refresh: the earlier run has failed.
+  const [seenRetry, setSeenRetry] = useState(retry);
+  if (seenRetry !== retry) {
+    setSeenRetry(retry);
+    setState("idle");
+  }
 
   async function onClick() {
     setState("busy");

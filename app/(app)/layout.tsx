@@ -1,5 +1,7 @@
+import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { NavProgress } from "@/components/layout/nav-progress";
 import { AppShell } from "@/components/layout/app-shell";
 import { AssistantChat } from "@/components/assistant/assistant-chat";
 
@@ -19,6 +21,9 @@ export default async function AppLayout({
 
   return (
     <AppShell>
+      <Suspense fallback={null}>
+        <NavProgress />
+      </Suspense>
       {children}
       <AssistantChat />
     </AppShell>

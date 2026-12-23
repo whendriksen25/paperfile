@@ -26,6 +26,13 @@ export function LabelPills({
   const [busy, setBusy] = useState<string | null>(null);
   const [confirmed, setConfirmed] = useState<Set<string>>(new Set());
   const [removed, setRemoved] = useState<Set<string>>(new Set());
+  // Fresh labels from the server replace what was only assumed locally.
+  const [seen, setSeen] = useState(labels);
+  if (seen !== labels) {
+    setSeen(labels);
+    setConfirmed(new Set());
+    setRemoved(new Set());
+  }
 
   async function act(e: React.MouseEvent, labelId: string, action: "confirm" | "remove") {
     e.preventDefault();
